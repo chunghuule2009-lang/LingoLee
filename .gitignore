@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# Android build outputs
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+
+# iOS build outputs
+ios/App/Pods/
+ios/App/build/
+ios/App/DerivedData/
+ios/DerivedData/
+
+# Generated offline MP3 audio cache (generated cleanly in CI or via npm run audio:generate)
+public/audio/en-us/
+public/audio/en-gb/
+public/audio/en-au/

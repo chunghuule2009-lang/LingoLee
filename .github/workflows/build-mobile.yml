@@ -1,0 +1,107 @@
+name: Build LingoLee Android APK & iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      bundle_offline_audio:
+        description: 'Đóng gói kèm kho 2.700+ file âm thanh MP3 offline (Anh-Mỹ / Anh-Anh / Anh-Úc)'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+jobs:
+  build-android:
+    name: Build Android APK & Play Store AAB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate HD Offline MP3 Audio Pack (US/UK/AU)
+        if: ${{ github.event_name == 'push' || github.event.inputs.bundle_offline_audio == 'true' }}
+        run: |
+          python3 -m venv /tmp/tts
+          /tmp/tts/bin/pip install --quiet edge-tts
+          PATH="/tmp/tts/bin:$PATH" npm run audio:generate
+
+      - name: Build Web & Sync Capacitor Android
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Build Installable Android APK & Play Store AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease
+
+      - name: Upload LingoLee-Android.apk (Cài trực tiếp lên Android)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LingoLee-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload LingoLee-PlayStore.aab (Đưa lên CH Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LingoLee-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+  build-ios:
+    name: Build iOS IPA (App Store / iPhone)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate HD Offline MP3 Audio Pack (US/UK/AU)
+        if: ${{ github.event_name == 'push' || github.event.inputs.bundle_offline_audio == 'true' }}
+        run: |
+          python3 -m venv /tmp/tts
+          /tmp/tts/bin/pip install --quiet edge-tts
+          PATH="/tmp/tts/bin:$PATH" npm run audio:generate
+
+      - name: Build Web & Sync Capacitor iOS
+        run: |
+          npm run build
+          npx cap sync ios
+
+      - name: Install CocoaPods & Archive iOS App
+        working-directory: ios/App
+        run: |
+          pod install
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO archive -archivePath build/LingoLee.xcarchive
+
+      - name: Package LingoLee-iOS.ipa
+        run: |
+          mkdir -p Payload
+          cp -r ios/App/build/LingoLee.xcarchive/Products/Applications/App.app Payload/LingoLee.app
+          zip -qr LingoLee-iOS-Unsigned.ipa Payload
+
+      - name: Upload LingoLee-iOS-Unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: LingoLee-iOS-IPA
+          path: LingoLee-iOS-Unsigned.ipa
