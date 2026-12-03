@@ -1,9 +1,9 @@
-const CACHE = 'lingolee-cache-v5';
+const CACHE = 'lingolee-cache-v6';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/manifest.webmanifest']))
+    caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest']))
   );
 });
 
@@ -20,8 +20,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so updates show immediately
-  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
@@ -31,7 +30,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
     );
     return;
   }

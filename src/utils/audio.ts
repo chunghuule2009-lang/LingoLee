@@ -111,7 +111,7 @@ let activeAudioEl: HTMLAudioElement | null = null;
 let offlineAudioAccents = new Set<string>();
 
 if (typeof window !== 'undefined') {
-  fetch('/audio/manifest.json')
+  fetch('./audio/manifest.json')
     .then((r) => (r.ok ? r.json() : null))
     .then((data: { available?: boolean; accents?: string[] } | null) => {
       if (data?.available && Array.isArray(data.accents)) {
@@ -137,7 +137,7 @@ export function speakEnglish(text: string, slow = false) {
         activeAudioEl.pause();
         activeAudioEl = null;
       }
-      const offlinePath = `/audio/${accentFolder}/${slugAudioKey(text)}.mp3`;
+      const offlinePath = `./audio/${accentFolder}/${slugAudioKey(text)}.mp3`;
       const audio = new Audio(offlinePath);
       audio.playbackRate = slow ? 0.72 : 1.0;
       activeAudioEl = audio;
